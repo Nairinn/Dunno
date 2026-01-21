@@ -384,9 +384,12 @@ class SupabaseService {
         .from('rides')
         .stream(primaryKey: ['id'])
         .eq('driver_id', driverId)
-        .inFilter('status', ['searching', 'accepted', 'ongoing'])
         .map((rows) {
           return rows
+              .where((ride) {
+                final status = ride['status'] as String?;
+                return ['searching', 'accepted', 'ongoing'].contains(status);
+              })
               .map((ride) => Ride.fromJson(ride as Map<String, dynamic>))
               .toList();
         });
@@ -398,9 +401,12 @@ class SupabaseService {
         .from('rides')
         .stream(primaryKey: ['id'])
         .eq('rider_id', riderId)
-        .inFilter('status', ['searching', 'accepted', 'ongoing'])
         .map((rows) {
           return rows
+              .where((ride) {
+                final status = ride['status'] as String?;
+                return ['searching', 'accepted', 'ongoing'].contains(status);
+              })
               .map((ride) => Ride.fromJson(ride as Map<String, dynamic>))
               .toList();
         });

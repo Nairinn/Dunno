@@ -126,7 +126,6 @@ class _NearbyDriversParams {
 
   _NearbyDriversParams({
     required this.location,
-    this.radiusInMeters = 5000,
   });
 
   @override

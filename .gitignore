@@ -1,0 +1,3 @@
+
+.env
+lib/config/supabase_config.dart

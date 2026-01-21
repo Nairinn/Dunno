@@ -14,7 +14,7 @@ dependencies:
 
   # Supabase & Database
   supabase_flutter: ^2.5.0
-  postgres: ^2.7.0
+  postgres: 3.5.9
 
   # State Management
   flutter_riverpod: ^2.4.0
@@ -41,6 +41,9 @@ dependencies:
   hive: ^2.2.0
   hive_flutter: ^1.1.0
 
+  # Environment Variables
+  flutter_dotenv: ^5.1.0
+
   # Logging
   logger: ^2.0.0
 
@@ -59,7 +62,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Add your assets here if needed
-  # assets:
-  #   - assets/images/
-  #   - assets/icons/
+  assets:
+    - .env
