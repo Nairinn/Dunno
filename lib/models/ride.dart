@@ -94,8 +94,8 @@ class Ride {
 
   /// Create Ride from JSON response
   factory Ride.fromJson(Map<String, dynamic> json) {
-    LatLng _parseLocation(dynamic location) {
-      if (location == null) return LatLng(0, 0);
+    LatLng parseLocation(dynamic location) {
+      if (location == null) return const LatLng(0, 0);
 
       try {
         if (location is Map<String, dynamic>) {
@@ -107,7 +107,7 @@ class Ride {
         }
       } catch (_) {}
 
-      return LatLng(0, 0);
+      return const LatLng(0, 0);
     }
 
     return Ride(
@@ -115,8 +115,8 @@ class Ride {
       riderId: json['rider_id'] as String? ?? '',
       driverId: json['driver_id'] as String?,
       status: RideStatus.fromString(json['status'] as String? ?? 'searching'),
-      pickupLocation: _parseLocation(json['pickup_location']),
-      destinationLocation: _parseLocation(json['destination_location']),
+      pickupLocation: parseLocation(json['pickup_location']),
+      destinationLocation: parseLocation(json['destination_location']),
       pickupAddress: json['pickup_address'] as String?,
       destinationAddress: json['destination_address'] as String?,
       estimatedFare: (json['estimated_fare'] as num?)?.toDouble(),

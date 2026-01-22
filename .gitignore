@@ -1,3 +1,19 @@
 
 .env
 lib/config/supabase_config.dart
+analysis_options.yaml
+ARCHITECTURE.md
+COMPLETION_SUMMARY.md
+FILES_SUMMARY.md
+IMPLEMENTATION_CHECKLIST.md
+INDEX.md
+NAVIGATION_MAP.md
+pubspec.lock
+pubspec.yaml
+QUICKSTART.md
+README.md
+rideshare_mvp.iml
+START_HERE.md
+supabase_migration_clean.sql
+supabase_migration.sql
+TESTING.md

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'services/supabase_service.dart';
 import 'screens/auth_screen.dart';
 import 'screens/profile_setup_screen.dart';
+import 'screens/dashboard_router.dart';
 import 'providers/auth_provider.dart';
 import 'providers/profile_provider.dart';
 
@@ -77,8 +78,8 @@ class AuthRouter extends ConsumerWidget {
       return ProfileSetupScreen(userId: userId);
     }
 
-    // Has profile - show dashboard
-    return const HomeScreen();
+    // Has profile - show role-based dashboard
+    return const DashboardRouter();
   }
 }
 
@@ -91,49 +92,9 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Ride-Share MVP'),
         centerTitle: true,
-        actions: [
-          PopupMenuButton(
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                child: const Text('Sign Out'),
-                onTap: () {
-                  // Use context.read after frame to avoid issues
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    final ref = ProviderScope.containerOf(context, listen: false);
-                    ref.read(authProvider.notifier).signOut();
-                  });
-                },
-              ),
-            ],
-          ),
-        ],
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.directions_car, size: 64, color: Colors.blue),
-            const SizedBox(height: 24),
-            const Text(
-              'Welcome to Ride-Share MVP',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Built with Flutter & Supabase',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 48),
-            ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Dashboard coming soon!')),
-                );
-              },
-              child: const Text('View Dashboard'),
-            ),
-          ],
-        ),
+      body: const Center(
+        child: Text('Loading...'),
       ),
     );
   }

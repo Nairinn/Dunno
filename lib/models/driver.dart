@@ -1,5 +1,4 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'user_role.dart';
 
 /// Model representing a driver in the ride-sharing app
 class Driver {

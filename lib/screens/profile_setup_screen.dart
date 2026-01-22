@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_role.dart';
 import '../providers/profile_provider.dart';
+import '../providers/auth_provider.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   final String userId;
@@ -69,31 +70,33 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     }
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.purple.shade300, Colors.purple.shade900],
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color.fromARGB(255,249,244,232), Color.fromARGB(255,249,244,232)],
+              ),
+            ),
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
                 // Icon
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: Color.fromARGB(255,	166, 123, 91),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.person_add,
                     size: 64,
-                    color: Colors.purple.shade900,
+                    color: Color.fromARGB(255, 255, 255, 255),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -102,7 +105,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 Text(
                   'Complete Your Profile',
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    color: Colors.white,
+                    color: Color.fromARGB(255,	166, 123, 91),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -112,7 +115,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 Text(
                   'Tell us about yourself',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white70,
+                    color: Color.fromARGB(255,	166, 123, 91),
                   ),
                 ),
                 const SizedBox(height: 48),
@@ -124,7 +127,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   decoration: InputDecoration(
                     hintText: 'Full Name',
                     hintStyle: TextStyle(color: Colors.grey.shade400),
-                    prefixIcon: const Icon(Icons.person, color: Colors.purple),
+                    prefixIcon: const Icon(Icons.person, color: Color.fromARGB(255,	166, 123, 91)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -142,7 +145,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   decoration: InputDecoration(
                     hintText: 'Phone Number',
                     hintStyle: TextStyle(color: Colors.grey.shade400),
-                    prefixIcon: const Icon(Icons.phone, color: Colors.purple),
+                    prefixIcon: const Icon(Icons.phone, color: Color.fromARGB(255,	166, 123, 91)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -158,7 +161,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 Text(
                   'What would you like to do?',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white,
+                    color: Color.fromARGB(255,	166, 123, 91),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -204,7 +207,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     onPressed: profileState.isLoading ? null : _handleCreateProfile,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: Colors.purple.shade900,
+                      foregroundColor: Color.fromARGB(255,	166, 123, 91),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -229,8 +232,21 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 ),
               ],
             ),
+              ),
+            ),
           ),
-        ),
+          Positioned(
+            top: 16,
+            left: 16,
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {
+                ref.read(authProvider.notifier).signOut();
+                Navigator.of(context).pop();
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -247,9 +263,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.white24,
+          color: isSelected ? Color.fromARGB(255,249,244,232) : Colors.white,
           border: Border.all(
-            color: isSelected ? Colors.purple : Colors.white30,
+            color: isSelected ? Color.fromARGB(255,	166, 123, 91) : Colors.white30,
             width: 2,
           ),
           borderRadius: BorderRadius.circular(12),
@@ -260,12 +276,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected ? Colors.purple.shade100 : Colors.white24,
+                color: Color.fromARGB(255,	166, 123, 91),
               ),
               child: Icon(
                 icon,
                 size: 32,
-                color: isSelected ? Colors.purple : Colors.white,
+                color: isSelected ? Colors.white : Colors.white,
               ),
             ),
             const SizedBox(width: 16),
@@ -278,7 +294,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.black : Colors.white,
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -286,17 +302,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     subtitle,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isSelected ? Colors.grey : Colors.white70,
+                      color: Color.fromARGB(255,	166, 123, 91),
                     ),
                   ),
                 ],
               ),
             ),
             if (isSelected)
-              Icon(
+              const Icon(
                 Icons.check_circle,
                 size: 28,
-                color: Colors.purple,
+                color: Color.fromARGB(255,	166, 123, 91),
               ),
           ],
         ),

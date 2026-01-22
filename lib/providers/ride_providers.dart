@@ -126,6 +126,7 @@ class _NearbyDriversParams {
 
   _NearbyDriversParams({
     required this.location,
+    this.radiusInMeters = 5000,
   });
 
   @override
@@ -283,6 +284,57 @@ class CurrentRideNotifier extends StateNotifier<AsyncValue<Ride?>> {
   }
 }
 
+// ============ INCOMING RIDES STREAM PROVIDER ============
+
+/// StreamProvider for incoming rides for a specific driver
+final incomingRidesProvider =
+    StreamProvider.family<List<Ride>, String>((ref, driverId) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  
+  return supabase.client
+      .from('rides')
+      .stream(primaryKey: ['id'])
+      .eq('status', 'searching')
+      .order('created_at', ascending: false)
+      .map((rides) {
+        print('[STREAM] Received ${rides.length} incoming rides');
+        return rides
+            .map((rideJson) {
+              print('[STREAM] Ride: ${rideJson['id']}, status: ${rideJson['status']}');
+              return Ride.fromJson(rideJson);
+            })
+            .toList();
+      }).handleError((error) {
+        print('[STREAM ERROR] Failed to stream rides: $error');
+        return [];
+      });
+});
+
+/// StreamProvider for fare offers on a specific ride
+final fareOffersProvider =
+    StreamProvider.family<List<Map<String, dynamic>>, String>((ref, rideId) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  
+  print('[OFFERS] Watching offers for ride: $rideId');
+  
+  return supabase.client
+      .from('fare_offers')
+      .stream(primaryKey: ['id'])
+      .eq('ride_id', rideId)
+      .order('created_at', ascending: false)
+      .map((offers) {
+        print('[OFFERS] Stream received ${offers.length} offers for ride $rideId');
+        offers.forEach((offer) {
+          print('[OFFERS] Offer: $offer');
+        });
+        return List<Map<String, dynamic>>.from(offers);
+      })
+      .handleError((error) {
+        print('[OFFERS] Stream error for ride $rideId: $error');
+        return [];
+      });
+});
+
 // ============ CONVENIENCE PROVIDERS ============
 
 /// Provider to get formatted ride status
@@ -308,4 +360,166 @@ final isRideActiveProvider = Provider.family<bool, Ride?>((ref, ride) {
   return ride.status == RideStatus.searching ||
       ride.status == RideStatus.accepted ||
       ride.status == RideStatus.ongoing;
+});
+
+// ============ RIDE REQUEST STATE ============
+
+class RideRequestState {
+  final Ride? ride;
+  final bool isLoading;
+  final String? error;
+  final List<Ride> incomingRequests;
+
+  RideRequestState({
+    this.ride,
+    this.isLoading = false,
+    this.error,
+    this.incomingRequests = const [],
+  });
+
+  RideRequestState copyWith({
+    Ride? ride,
+    bool? isLoading,
+    String? error,
+    List<Ride>? incomingRequests,
+  }) {
+    return RideRequestState(
+      ride: ride ?? this.ride,
+      isLoading: isLoading ?? this.isLoading,
+      error: error ?? this.error,
+      incomingRequests: incomingRequests ?? this.incomingRequests,
+    );
+  }
+}
+
+class RideRequestNotifier extends StateNotifier<RideRequestState> {
+  final SupabaseService supabaseService;
+
+  RideRequestNotifier(this.supabaseService) : super(RideRequestState());
+
+  /// Rider: Request a ride
+  Future<void> requestRide({
+    required String riderId,
+    required LatLng pickupLocation,
+    required LatLng destinationLocation,
+    required String pickupAddress,
+    required String destinationAddress,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      print('[RIDE] Requesting ride from $pickupAddress to $destinationAddress');
+      
+      final ride = await supabaseService.requestRide(
+        riderId: riderId,
+        pickupLocation: pickupLocation,
+        destinationLocation: destinationLocation,
+        pickupAddress: pickupAddress,
+        destinationAddress: destinationAddress,
+      );
+
+      print('[RIDE] Ride requested: ${ride.id}');
+      // IMPORTANT: Store the ride in state so riders can see offers
+      state = state.copyWith(isLoading: false, ride: ride);
+    } catch (e) {
+      print('[RIDE] Error requesting ride: $e');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  /// Driver: Accept incoming ride request
+  Future<void> acceptRide({
+    required String rideId,
+    required String driverId,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      print('[RIDE] Driver $driverId accepting ride $rideId');
+      await supabaseService.acceptRide(rideId: rideId, driverId: driverId);
+      print('[RIDE] Ride accepted');
+      
+      // Fetch and store the updated ride
+      final ride = await supabaseService.getRideDetails(rideId);
+      state = state.copyWith(isLoading: false, ride: ride);
+    } catch (e) {
+      print('[RIDE] Error accepting ride: $e');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  /// Driver: Decline incoming ride request
+  Future<void> declineRide(String rideId) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      print('[RIDE] Declining ride $rideId');
+      await supabaseService.cancelRide(rideId);
+      print('[RIDE] Ride declined');
+      state = state.copyWith(isLoading: false);
+    } catch (e) {
+      print('[RIDE] Error declining ride: $e');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  /// Update ride status
+  Future<void> updateRideStatus(String rideId, RideStatus status) async {
+    try {
+      await supabaseService.updateRideStatus(rideId: rideId, status: status);
+    } catch (e) {
+      print('[RIDE] Error updating status: $e');
+    }
+  }
+
+  /// Driver sends a fare offer
+  Future<void> sendFareOffer({
+    required String rideId,
+    required String driverId,
+    required double amount,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      print('[OFFER] Driver $driverId sending offer: \$$amount for ride $rideId');
+      await supabaseService.sendFareOffer(
+        rideId: rideId,
+        driverId: driverId,
+        amount: amount,
+      );
+      print('[OFFER] Fare offer sent');
+      state = state.copyWith(isLoading: false);
+    } catch (e) {
+      print('[OFFER] Error sending offer: $e');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  /// Rider accepts or counter offers
+  Future<void> respondToOffer({
+    required String offerId,
+    required String response, // 'accepted' or 'counter'
+    required double? counterAmount,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      print('[OFFER] Rider responding: $response');
+      await supabaseService.respondToOffer(
+        offerId: offerId,
+        response: response,
+        counterAmount: counterAmount,
+      );
+      print('[OFFER] Response recorded');
+      state = state.copyWith(isLoading: false);
+    } catch (e) {
+      print('[OFFER] Error responding to offer: $e');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  void clearError() {
+    state = state.copyWith(error: null);
+  }
+}
+
+/// Provider for ride request state
+final rideRequestProvider = StateNotifierProvider((ref) {
+  final supabaseService = ref.watch(supabaseServiceProvider);
+  return RideRequestNotifier(supabaseService);
 });

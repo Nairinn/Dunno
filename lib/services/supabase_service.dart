@@ -229,7 +229,7 @@ class SupabaseService {
         'status': 'searching',
       }).select().single();
 
-      return Ride.fromJson(response as Map<String, dynamic>);
+      return Ride.fromJson(response);
     } catch (e) {
       throw Exception('Failed to request ride: $e');
     }
@@ -245,7 +245,7 @@ class SupabaseService {
           .maybeSingle();
 
       if (response != null) {
-        return Ride.fromJson(response as Map<String, dynamic>);
+        return Ride.fromJson(response);
       }
       return null;
     } catch (e) {
@@ -269,6 +269,79 @@ class SupabaseService {
           .eq('id', rideId);
     } catch (e) {
       throw Exception('Failed to accept ride: $e');
+    }
+  }
+
+  /// Driver sends fare offer
+  Future<String> sendFareOffer({
+    required String rideId,
+    required String driverId,
+    required double amount,
+  }) async {
+    try {
+      final response = await _supabaseClient
+          .from('fare_offers')
+          .insert({
+            'ride_id': rideId,
+            'offered_by': 'driver',
+            'driver_id': driverId,
+            'amount': amount,
+            'status': 'pending',
+            'created_at': DateTime.now().toIso8601String(),
+          })
+          .select('id')
+          .single();
+      return response['id'];
+    } catch (e) {
+      throw Exception('Failed to send fare offer: $e');
+    }
+  }
+
+  /// Rider counter offers or accepts
+  Future<void> respondToOffer({
+    required String offerId,
+    required String response, // 'accepted' or 'counter'
+    required double? counterAmount,
+  }) async {
+    try {
+      if (response == 'accepted') {
+        await _supabaseClient
+            .from('fare_offers')
+            .update({
+              'status': 'accepted',
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', offerId);
+      } else if (response == 'counter' && counterAmount != null) {
+        await _supabaseClient
+            .from('fare_offers')
+            .insert({
+              'ride_id': (await _supabaseClient
+                      .from('fare_offers')
+                      .select('ride_id')
+                      .eq('id', offerId)
+                      .single())['ride_id'],
+              'offered_by': 'rider',
+              'amount': counterAmount,
+              'status': 'pending',
+              'created_at': DateTime.now().toIso8601String(),
+            });
+      }
+    } catch (e) {
+      throw Exception('Failed to respond to offer: $e');
+    }
+  }
+
+  /// Get fare offers for a ride
+  Future<List<Map<String, dynamic>>> getFareOffers(String rideId) async {
+    try {
+      return await _supabaseClient
+          .from('fare_offers')
+          .select()
+          .eq('ride_id', rideId)
+          .order('created_at', ascending: false);
+    } catch (e) {
+      throw Exception('Failed to fetch fare offers: $e');
     }
   }
 
@@ -358,7 +431,7 @@ class SupabaseService {
         .eq('id', rideId)
         .map((rows) {
           if (rows.isNotEmpty) {
-            return Ride.fromJson(rows.first as Map<String, dynamic>);
+            return Ride.fromJson(rows.first);
           }
           return null;
         });
@@ -372,7 +445,7 @@ class SupabaseService {
         .eq('id', driverId)
         .map((rows) {
           if (rows.isNotEmpty) {
-            return Driver.fromJson(rows.first as Map<String, dynamic>);
+            return Driver.fromJson(rows.first);
           }
           return null;
         });
@@ -390,7 +463,7 @@ class SupabaseService {
                 final status = ride['status'] as String?;
                 return ['searching', 'accepted', 'ongoing'].contains(status);
               })
-              .map((ride) => Ride.fromJson(ride as Map<String, dynamic>))
+              .map((ride) => Ride.fromJson(ride))
               .toList();
         });
   }
@@ -407,7 +480,7 @@ class SupabaseService {
                 final status = ride['status'] as String?;
                 return ['searching', 'accepted', 'ongoing'].contains(status);
               })
-              .map((ride) => Ride.fromJson(ride as Map<String, dynamic>))
+              .map((ride) => Ride.fromJson(ride))
               .toList();
         });
   }

@@ -429,7 +429,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
   /// Request a ride
   void _requestRide() {
     final currentRide = ref.read(currentRideProvider.notifier);
-    final userId = 'user-id-123'; // Get from auth
+    const userId = 'user-id-123'; // Get from auth
 
     currentRide.requestRide(
       riderId: userId,

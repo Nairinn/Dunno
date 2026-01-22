@@ -57,50 +57,52 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.blue.shade300, Colors.blue.shade900],
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+      body: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [const Color.fromARGB(255,249,244,232), const Color.fromARGB(255,249,244,232)],
+              ),
+            ),
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
                 // App icon
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: Color.fromARGB(255,	166, 123, 91),
                   ),
                   child: Icon(
                     Icons.directions_car,
                     size: 64,
-                    color: Colors.blue.shade900,
+                    color: const Color.fromARGB(255, 255, 255, 255),
                   ),
                 ),
                 const SizedBox(height: 32),
 
                 // Title
                 Text(
-                  'Ride-Share MVP',
+                  'Dunno',
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    color: Colors.white,
+                    color: const Color.fromARGB(255, 166, 123, 91),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
                 // Subtitle
                 Text(
                   _isSignUp ? 'Create your account' : 'Welcome back',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.white70,
+                    color: Color.fromARGB(255,	166, 123, 91),
                   ),
                 ),
                 const SizedBox(height: 48),
@@ -112,7 +114,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   decoration: InputDecoration(
                     hintText: 'Email',
                     hintStyle: TextStyle(color: Colors.grey.shade400),
-                    prefixIcon: const Icon(Icons.email, color: Colors.blue),
+                    prefixIcon: const Icon(Icons.email, color:Color.fromARGB(255,	166, 123, 91)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -131,7 +133,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   decoration: InputDecoration(
                     hintText: 'Password',
                     hintStyle: TextStyle(color: Colors.grey.shade400),
-                    prefixIcon: const Icon(Icons.lock, color: Colors.blue),
+                    prefixIcon: const Icon(Icons.lock, color: Color.fromARGB(255,	166, 123, 91)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
@@ -150,8 +152,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   child: ElevatedButton(
                     onPressed: authState.isLoading ? null : _handleAuthAction,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.blue.shade900,
+                      backgroundColor: Color.fromARGB(255,232,224,212),
+                      foregroundColor: Color.fromARGB(255,	166, 123, 91),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -184,7 +186,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       _isSignUp
                           ? 'Already have an account? '
                           : "Don't have an account? ",
-                      style: TextStyle(color: Colors.white70),
+                      style: const TextStyle(color: Color.fromARGB(255,	166, 123, 91)),
                     ),
                     GestureDetector(
                       onTap: authState.isLoading
@@ -199,7 +201,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       child: Text(
                         _isSignUp ? 'Sign In' : 'Sign Up',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color.fromARGB(255,	166, 123, 91),
                           fontWeight: FontWeight.bold,
                           decoration: TextDecoration.underline,
                         ),
@@ -216,32 +218,43 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     color: Colors.white24,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Column(
+                  child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         '💡 Demo Credentials:',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Color.fromARGB(255,	166, 123, 91),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       SizedBox(height: 8),
                       Text(
                         'Email: demo@rideshare.com',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                        style: TextStyle(color: Color.fromARGB(255,	166, 123, 91), fontSize: 12),
                       ),
                       Text(
                         'Password: demo1234',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                        style: TextStyle(color: Color.fromARGB(255,	166, 123, 91), fontSize: 12),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
+              ),
+            ),
           ),
-        ),
+          if (_isSignUp)
+            Positioned(
+              top: 16,
+              left: 16,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => setState(() => _isSignUp = false),
+              ),
+            ),
+        ],
       ),
     );
   }
