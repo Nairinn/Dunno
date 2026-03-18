@@ -4,6 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 enum RideStatus {
   searching('searching'),
   accepted('accepted'),
+  driverArrived('driver_arrived'),
   ongoing('ongoing'),
   completed('completed'),
   cancelled('cancelled');
@@ -41,6 +42,7 @@ class Ride {
   final int? ratingByRider;
   final int? ratingByDriver;
   final DateTime createdAt;
+  final DateTime? driverAcceptedAt;
   final DateTime? startedAt;
   final DateTime? completedAt;
   final DateTime updatedAt;
@@ -61,6 +63,7 @@ class Ride {
     this.ratingByRider,
     this.ratingByDriver,
     required this.createdAt,
+    this.driverAcceptedAt,
     this.startedAt,
     this.completedAt,
     required this.updatedAt,
@@ -86,6 +89,7 @@ class Ride {
       'rating_by_rider': ratingByRider,
       'rating_by_driver': ratingByDriver,
       'created_at': createdAt.toIso8601String(),
+      'driver_accepted_at': driverAcceptedAt?.toIso8601String(),
       'started_at': startedAt?.toIso8601String(),
       'completed_at': completedAt?.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -128,6 +132,9 @@ class Ride {
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : DateTime.now(),
+      driverAcceptedAt: json['driver_accepted_at'] != null
+          ? DateTime.parse(json['driver_accepted_at'] as String)
+          : null,
       startedAt: json['started_at'] != null
           ? DateTime.parse(json['started_at'] as String)
           : null,
@@ -157,6 +164,7 @@ class Ride {
     int? ratingByRider,
     int? ratingByDriver,
     DateTime? createdAt,
+    DateTime? driverAcceptedAt,
     DateTime? startedAt,
     DateTime? completedAt,
     DateTime? updatedAt,
@@ -177,6 +185,7 @@ class Ride {
       ratingByRider: ratingByRider ?? this.ratingByRider,
       ratingByDriver: ratingByDriver ?? this.ratingByDriver,
       createdAt: createdAt ?? this.createdAt,
+      driverAcceptedAt: driverAcceptedAt ?? this.driverAcceptedAt,
       startedAt: startedAt ?? this.startedAt,
       completedAt: completedAt ?? this.completedAt,
       updatedAt: updatedAt ?? this.updatedAt,

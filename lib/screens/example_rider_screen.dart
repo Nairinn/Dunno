@@ -529,6 +529,8 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
         return Colors.orange;
       case RideStatus.accepted:
         return Colors.blue;
+      case RideStatus.driverArrived:
+        return Colors.teal;
       case RideStatus.ongoing:
         return Colors.green;
       case RideStatus.completed:

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 import '../providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
+import '../providers/location_provider.dart';
 import '../providers/ride_providers.dart';
 import '../models/user_role.dart';
 import 'offer_negotiation_screen.dart';
@@ -19,6 +20,9 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
   String? _acceptedRideId;
   final _fareController = TextEditingController();
   Timer? _refreshTimer;
+  Timer? _locationTimer;
+  // Last known location updated to DB
+  DateTime? _lastLocationUpdate;
 
   @override
   void initState() {
@@ -36,8 +40,44 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _locationTimer?.cancel();
     _fareController.dispose();
     super.dispose();
+  }
+
+  // ── Location broadcasting ──────────────────────────────────────────────
+
+  void _startLocationBroadcasting() {
+    _locationTimer?.cancel();
+    // Broadcast location every 3 seconds while online
+    _locationTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (!_isOnline || !mounted) return;
+      final authState = ref.read(authProvider);
+      final driverId = authState.user?.id;
+      if (driverId == null) return;
+
+      try {
+        final locationService = ref.read(locationServiceProvider);
+        final location = await locationService.getCurrentLocation();
+        if (location != null) {
+          final supabase = ref.read(supabaseServiceProvider);
+          await supabase.updateDriverLocation(
+            driverId: driverId,
+            newLocation: location,
+          );
+          _lastLocationUpdate = DateTime.now();
+          print('[DRIVER] Location updated: ${location.latitude}, ${location.longitude}');
+        }
+      } catch (e) {
+        print('[DRIVER] Location update error: $e');
+      }
+    });
+  }
+
+  void _stopLocationBroadcasting() {
+    _locationTimer?.cancel();
+    _locationTimer = null;
+    _lastLocationUpdate = null;
   }
 
   @override
@@ -67,15 +107,29 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                       ),
                       const SizedBox(height: 20),
                       GestureDetector(
-                        onTap: () => setState(() => _isOnline = !_isOnline),
+                        onTap: () {
+                          final newOnline = !_isOnline;
+                          setState(() => _isOnline = newOnline);
+                          if (newOnline) {
+                            _startLocationBroadcasting();
+                          } else {
+                            _stopLocationBroadcasting();
+                          }
+                        },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 40, vertical: 24),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _isOnline ? Colors.green : Colors.grey.shade300,
+                            color: _isOnline
+                                ? Colors.green
+                                : Colors.grey.shade300,
                             boxShadow: [
                               BoxShadow(
-                                color: (_isOnline ? Colors.green : Colors.grey).withOpacity(0.3),
+                                color: (_isOnline
+                                        ? Colors.green
+                                        : Colors.grey)
+                                    .withOpacity(0.3),
                                 blurRadius: 10,
                                 spreadRadius: 2,
                               ),
@@ -85,7 +139,9 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                _isOnline ? Icons.check_circle : Icons.cancel,
+                                _isOnline
+                                    ? Icons.check_circle
+                                    : Icons.cancel,
                                 size: 48,
                                 color: Colors.white,
                               ),
@@ -105,8 +161,35 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                       const SizedBox(height: 12),
                       Text(
                         'Tap to toggle availability',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                        style: TextStyle(
+                            color: Colors.grey.shade600, fontSize: 12),
                       ),
+                      // Location broadcast indicator
+                      if (_isOnline)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: Colors.green,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Broadcasting location',
+                                style: TextStyle(
+                                    color: Colors.green.shade700,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -153,19 +236,22 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'Incoming Requests',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                    fontWeight: FontWeight.bold),
                           ),
                           IconButton(
                             icon: const Icon(Icons.refresh),
                             onPressed: () {
-                              print('[DRIVER] Manually refreshing incoming rides...');
-                              ref.refresh(incomingRidesProvider(userId));
+                              ref.refresh(
+                                  incomingRidesProvider(userId));
                             },
                           ),
                         ],
@@ -183,11 +269,14 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                           child: Center(
                             child: Column(
                               children: [
-                                Icon(Icons.hourglass_empty, size: 48, color: Colors.grey),
+                                Icon(Icons.hourglass_empty,
+                                    size: 48, color: Colors.grey),
                                 const SizedBox(height: 12),
                                 const Text(
                                   'Go online to receive requests',
-                                  style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w500),
+                                  style: TextStyle(
+                                      color: Colors.grey,
+                                      fontWeight: FontWeight.w500),
                                 ),
                               ],
                             ),
@@ -205,9 +294,10 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     children: [
                       Text(
                         'Recent Activity',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
                       Container(
@@ -243,7 +333,8 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                   child: const Text('Sign Out'),
                   onTap: () {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      final ref = ProviderScope.containerOf(context, listen: false);
+                      final ref = ProviderScope.containerOf(context,
+                          listen: false);
                       ref.read(authProvider.notifier).signOut();
                     });
                   },
@@ -296,10 +387,12 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
 
   Widget _buildIncomingRequests(String driverId) {
     final incomingRides = ref.watch(incomingRidesProvider(driverId));
-    
+
     return incomingRides.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(child: Text('Error: $err')),
+      loading: () =>
+          const Center(child: CircularProgressIndicator()),
+      error: (err, stack) =>
+          Center(child: Text('Error: $err')),
       data: (rides) {
         if (rides.isEmpty) {
           return const Text(
@@ -307,7 +400,7 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
             style: TextStyle(color: Colors.grey, fontSize: 14),
           );
         }
-        
+
         return Column(
           children: rides.map((ride) {
             return Container(
@@ -323,12 +416,15 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.location_on, color: Colors.green, size: 18),
+                      const Icon(Icons.location_on,
+                          color: Colors.green, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           ride.pickupAddress ?? 'Pickup location',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -338,12 +434,14 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.flag, color: Colors.red, size: 18),
+                      const Icon(Icons.flag,
+                          color: Colors.red, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           ride.destinationAddress ?? 'Destination',
-                          style: const TextStyle(fontSize: 13),
+                          style:
+                              const TextStyle(fontSize: 13),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -355,7 +453,8 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     children: [
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () => _declineRide(ride.id),
+                          onPressed: () =>
+                              _declineRide(ride.id),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.red.shade100,
                             foregroundColor: Colors.red,
@@ -366,7 +465,8 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () => _acceptRide(ride.id, driverId),
+                          onPressed: () =>
+                              _acceptRide(ride.id, driverId),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.green,
                             foregroundColor: Colors.white,
@@ -387,9 +487,9 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
 
   Future<void> _acceptRide(String rideId, String driverId) async {
     await ref.read(rideRequestProvider.notifier).acceptRide(
-      rideId: rideId,
-      driverId: driverId,
-    );
+          rideId: rideId,
+          driverId: driverId,
+        );
     if (mounted) {
       setState(() => _acceptedRideId = rideId);
       _fareController.clear();
@@ -406,7 +506,8 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('How much do you want to charge for this ride?'),
+            const Text(
+                'How much do you want to charge for this ride?'),
             const SizedBox(height: 16),
             TextField(
               controller: _fareController,
@@ -431,7 +532,9 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
               final fare = double.tryParse(_fareController.text);
               if (fare == null || fare <= 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a valid amount')),
+                  const SnackBar(
+                      content:
+                          Text('Please enter a valid amount')),
                 );
                 return;
               }
@@ -445,20 +548,20 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
     );
   }
 
-  Future<void> _submitFareOffer(String rideId, String driverId, double fare) async {
+  Future<void> _submitFareOffer(
+      String rideId, String driverId, double fare) async {
     try {
       await ref.read(rideRequestProvider.notifier).sendFareOffer(
-        rideId: rideId,
-        driverId: driverId,
-        amount: fare,
-      );
+            rideId: rideId,
+            driverId: driverId,
+            amount: fare,
+          );
       if (mounted) {
         setState(() => _acceptedRideId = null);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Offer of \$$fare sent to rider!')),
         );
-        
-        // Navigate to negotiation screen to monitor response
+
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
             Navigator.push(
@@ -492,6 +595,7 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
   }
 
   void _switchRole(UserRole newRole) {
+    _stopLocationBroadcasting();
     final authState = ref.read(authProvider);
     final userId = authState.user?.id ?? '';
     ref.read(profileProvider(userId).notifier).updateRole(newRole);

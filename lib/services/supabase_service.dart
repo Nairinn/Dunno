@@ -112,7 +112,7 @@ class SupabaseService {
     try {
       final response = await _supabaseClient
           .from('drivers')
-          .select('*, profiles(full_name)')
+          .select('*, profiles(full_name, phone)')
           .eq('id', driverId)
           .maybeSingle();
 
@@ -264,6 +264,7 @@ class SupabaseService {
           .update({
             'driver_id': driverId,
             'status': 'accepted',
+            'driver_accepted_at': DateTime.now().toIso8601String(),
             'updated_at': DateTime.now().toIso8601String(),
           })
           .eq('id', rideId);
@@ -362,6 +363,7 @@ class SupabaseService {
       } else if (status == RideStatus.completed) {
         updates['completed_at'] = DateTime.now().toIso8601String();
       }
+      // driver_arrived has no extra timestamp needed beyond updated_at
 
       await _supabaseClient.from('rides').update(updates).eq('id', rideId);
     } catch (e) {
@@ -437,17 +439,29 @@ class SupabaseService {
         });
   }
 
-  /// Stream driver location updates in real-time
+  /// Stream driver location updates in real-time (includes profiles join fallback)
   Stream<Driver?> streamDriverLocation(String driverId) {
     return _supabaseClient
         .from('drivers')
         .stream(primaryKey: ['id'])
         .eq('id', driverId)
-        .map((rows) {
-          if (rows.isNotEmpty) {
-            return Driver.fromJson(rows.first);
+        .asyncMap((rows) async {
+          if (rows.isEmpty) return null;
+          final driverRow = Map<String, dynamic>.from(rows.first);
+          // Enrich with profile data if full_name is missing
+          if ((driverRow['full_name'] as String?)?.isEmpty ?? true) {
+            try {
+              final profile = await _supabaseClient
+                  .from('profiles')
+                  .select('full_name, phone')
+                  .eq('id', driverId)
+                  .maybeSingle();
+              if (profile != null) {
+                driverRow['profiles'] = profile;
+              }
+            } catch (_) {}
           }
-          return null;
+          return Driver.fromJson(driverRow);
         });
   }
 
@@ -461,7 +475,8 @@ class SupabaseService {
           return rows
               .where((ride) {
                 final status = ride['status'] as String?;
-                return ['searching', 'accepted', 'ongoing'].contains(status);
+                return ['searching', 'accepted', 'driver_arrived', 'ongoing']
+                    .contains(status);
               })
               .map((ride) => Ride.fromJson(ride))
               .toList();
@@ -478,7 +493,8 @@ class SupabaseService {
           return rows
               .where((ride) {
                 final status = ride['status'] as String?;
-                return ['searching', 'accepted', 'ongoing'].contains(status);
+                return ['searching', 'accepted', 'driver_arrived', 'ongoing']
+                    .contains(status);
               })
               .map((ride) => Ride.fromJson(ride))
               .toList();

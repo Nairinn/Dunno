@@ -7,7 +7,9 @@ class Driver {
   final bool isAvailable;
   final LatLng? location;
   final String? vehicleType;
+  final String? vehicleColor;
   final String? licensePlate;
+  final String? phone;
   final double rating;
   final int totalRides;
   final DateTime createdAt;
@@ -19,7 +21,9 @@ class Driver {
     required this.isAvailable,
     this.location,
     this.vehicleType,
+    this.vehicleColor,
     this.licensePlate,
+    this.phone,
     this.rating = 5.0,
     this.totalRides = 0,
     required this.createdAt,
@@ -36,7 +40,9 @@ class Driver {
           ? 'POINT(${location!.longitude} ${location!.latitude})'
           : null,
       'vehicle_type': vehicleType,
+      'vehicle_color': vehicleColor,
       'license_plate': licensePlate,
+      'phone': phone,
       'rating': rating,
       'total_rides': totalRides,
       'created_at': createdAt.toIso8601String(),
@@ -61,13 +67,23 @@ class Driver {
       }
     }
 
+    // Handle both direct field and nested profiles join result
+    final profiles = json['profiles'] as Map<String, dynamic>?;
+    final fullName = json['full_name'] as String? ??
+        profiles?['full_name'] as String? ??
+        '';
+    final phone = json['phone'] as String? ??
+        profiles?['phone'] as String?;
+
     return Driver(
       id: json['id'] as String,
-      fullName: json['full_name'] as String? ?? '',
+      fullName: fullName,
       isAvailable: json['is_available'] as bool? ?? false,
       location: location,
       vehicleType: json['vehicle_type'] as String?,
+      vehicleColor: json['vehicle_color'] as String?,
       licensePlate: json['license_plate'] as String?,
+      phone: phone,
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       totalRides: json['total_rides'] as int? ?? 0,
       createdAt: json['created_at'] != null
@@ -86,7 +102,9 @@ class Driver {
     bool? isAvailable,
     LatLng? location,
     String? vehicleType,
+    String? vehicleColor,
     String? licensePlate,
+    String? phone,
     double? rating,
     int? totalRides,
     DateTime? createdAt,
@@ -98,7 +116,9 @@ class Driver {
       isAvailable: isAvailable ?? this.isAvailable,
       location: location ?? this.location,
       vehicleType: vehicleType ?? this.vehicleType,
+      vehicleColor: vehicleColor ?? this.vehicleColor,
       licensePlate: licensePlate ?? this.licensePlate,
+      phone: phone ?? this.phone,
       rating: rating ?? this.rating,
       totalRides: totalRides ?? this.totalRides,
       createdAt: createdAt ?? this.createdAt,

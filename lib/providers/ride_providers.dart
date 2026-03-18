@@ -344,7 +344,9 @@ final formattedRideStatusProvider =
     case RideStatus.searching:
       return 'Looking for nearby drivers...';
     case RideStatus.accepted:
-      return 'Driver accepted your ride';
+      return 'Driver is on the way';
+    case RideStatus.driverArrived:
+      return 'Driver has arrived!';
     case RideStatus.ongoing:
       return 'Ride in progress';
     case RideStatus.completed:
@@ -359,6 +361,7 @@ final isRideActiveProvider = Provider.family<bool, Ride?>((ref, ride) {
   if (ride == null) return false;
   return ride.status == RideStatus.searching ||
       ride.status == RideStatus.accepted ||
+      ride.status == RideStatus.driverArrived ||
       ride.status == RideStatus.ongoing;
 });
 
